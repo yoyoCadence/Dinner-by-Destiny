@@ -1,26 +1,9 @@
 /* 手動新增餐廳：只必填店名，其餘欄位可之後再補。 */
 const { useState: useManualState } = React;
 
+// 分享文字或連結都交給 GMImport.parseMapsShare（有單元測試）；這裡只轉接。
 function parseMapsUrl(url) {
-  const out = { name: '', lat: null, lng: null };
-  const raw = (url || '').trim();
-  if (!raw) return out;
-  try {
-    const decoded = decodeURIComponent(raw);
-    const place = decoded.match(/\/place\/([^/@?]+)/);
-    if (place && place[1]) out.name = place[1].replace(/\+/g, ' ').trim();
-    const at = decoded.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
-    if (at) {
-      out.lat = Number(at[1]);
-      out.lng = Number(at[2]);
-    }
-    const ll = decoded.match(/[?&](?:ll|query)=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
-    if (ll) {
-      out.lat = Number(ll[1]);
-      out.lng = Number(ll[2]);
-    }
-  } catch (e) {}
-  return out;
+  return window.GMImport.parseMapsShare(url);
 }
 
 function ManualPlaceSheet({ store, onClose }) {
@@ -60,7 +43,7 @@ function ManualPlaceSheet({ store, onClose }) {
       addr: addr.trim(),
       lat: latNum,
       lng: lngNum,
-      mapUrl: mapUrl.trim(),
+      mapUrl: (parseMapsUrl(mapUrl).url || mapUrl).trim(),
     });
     if (!ok) {
       setErr('新增失敗，請確認店名與欄位格式。');

@@ -8,8 +8,6 @@ Current constraint: implementation is approved. Keep changes scoped to getting t
 
 - [ ] Verify the PWA manually in a browser after starting the local server with `npm.cmd run start`
 - [ ] Add custom dinner lists so users can create a named list, choose imported restaurants into it, and run the existing dice/slot/card tools against that list
-- [ ] Add a minimal manual place entry flow for custom lists: require only a name, keep cuisine/price/rating optional, and default missing fields safely
-- [ ] Add Google Maps share-link paste support for manual place entry, extracting the best available name/link and storing the original URL when parsing is uncertain
 
 ## In Progress
 
@@ -34,6 +32,8 @@ Current constraint: implementation is approved. Keep changes scoped to getting t
 
 ## Done
 
+- [x] Add Google Maps share-link paste support for manual place entry: `GMImport.parseMapsShare` reads the phone share text (name line + short link), full place URLs, `q`/`query` searches and pins; it keeps only the link in `mapUrl` and leaves anything it cannot read empty. Covered by `tests/maps-share.test.mjs`.
+- [x] Add a minimal manual place entry flow: 設定 → 自行新增餐廳 needs only a name; city, cuisine, coordinates and link are optional and default safely (already shipped in `screens/ManualPlaceSheet.jsx`; recorded here).
 - [x] Add app-state export/import backup before backend sync: Settings → 備份 exports one JSON file (format `dinner-by-destiny-backup`, version 1) and restores it only after the file is validated and the user confirms; unknown formats, other versions and incomplete files change nothing. Covered by `tests/backup.test.mjs`.
 - [x] Fix sheet UX on mobile: stop horizontal swipe revealing the white backdrop, make sheet content scroll while the keyboard is open (and auto-scroll the focused field into view), let the top handle drag up to enlarge / down to dismiss, and make the bottom nav center tab label follow the selected interaction mode (骰子/拉霸/抽卡)
 - [x] Fix stale mobile app shells so real phones leave the old preview frame after deployment

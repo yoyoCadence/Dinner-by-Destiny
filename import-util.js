@@ -180,11 +180,41 @@
     return Object.keys(byId).map(function (id) { return byId[id]; });
   }
 
+  // 解析使用者貼上的 Google Maps 分享內容。手機分享多半是「店名\n短網址」，
+  // 短網址（maps.app.goo.gl）本身看不出店名，所以先取網址前面的文字當店名。
+  // 解析不出來的部分留空，原始網址一律保留在 url，之後還能點開。
+  function validCoord(lat, lng) {
+    return Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && !(lat === 0 && lng === 0);
+  }
+  function parseMapsShare(text) {
+    var out = { name: '', url: '', lat: null, lng: null };
+    var raw = String(text || '').trim();
+    if (!raw) return out;
+    var m = raw.match(/https?:\/\/[^\s<>"「」]+/);
+    if (!m) { out.url = raw; return out; }
+    out.url = m[0].replace(/[)\]。，,、！!]+$/, '');
+    var before = raw.slice(0, m.index).split(/\r?\n/).map(function (line) { return line.trim(); }).filter(Boolean);
+    if (before.length) out.name = String(before[0].replace(/\s*[-–|｜·]\s*Google\s*(地圖|Maps)\s*$/i, '').replace(/[：:]$/, ''));
+    var decoded = out.url;
+    try { decoded = decodeURIComponent(out.url); } catch (e) {}
+    var place = decoded.match(/\/place\/([^/@?#]+)/);
+    if (!out.name && place && place[1]) out.name = String(place[1].replace(/\+/g, ' ').trim());
+    var at = decoded.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
+    var ll = decoded.match(/[?&](?:ll|query|q|center)=(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/);
+    var pair = ll || at;
+    if (pair && validCoord(Number(pair[1]), Number(pair[2]))) { out.lat = Number(pair[1]); out.lng = Number(pair[2]); }
+    if (!out.name) {
+      var q = decoded.match(/[?&](?:q|query)=([^&#]+)/);
+      if (q && !/^-?\d+(\.\d+)?,\s*-?\d+(\.\d+)?$/.test(q[1])) out.name = String(q[1].replace(/\+/g, ' ').trim());
+    }
+    return out;
+  }
+
   window.GMImport = {
     guessCuisine: guessCuisine, isFood: isFood, cleanName: cleanName, cityFromAddr: cityFromAddr,
     idFromName: idFromName, priceFromQuestions: priceFromQuestions, hasSpendQuestion: hasSpendQuestion,
     classifyPlace: classifyPlace, classifyReason: classifyReason,
     eatCountFromText: eatCountFromText, parseGeoJSON: parseGeoJSON,
-    mergeRestaurantLists: mergeRestaurantLists,
+    mergeRestaurantLists: mergeRestaurantLists, parseMapsShare: parseMapsShare,
   };
 })();

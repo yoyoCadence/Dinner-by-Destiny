@@ -128,7 +128,7 @@ assert.ok(importSheet.includes('showSkipped'), 'Import review should let users e
 assert.ok(importSheet.includes("r.source !== 'manual'"), 'Import diff should not offer to delete manually added restaurants');
 assert.ok(manualSheet.includes('parseMapsUrl'), 'Manual restaurant sheet should try to parse common Google Maps URLs');
 assert.ok(manualSheet.includes('先填店名就可以新增'), 'Manual restaurant sheet should require only a restaurant name');
-assert.ok(manualSheet.includes('mapUrl: mapUrl.trim()'), 'Manual restaurant sheet should preserve the original Maps URL');
+assert.ok(manualSheet.includes('mapUrl: (parseMapsUrl(mapUrl).url || mapUrl).trim()'), 'Manual restaurant sheet should keep the pasted Maps link (the link itself when share text surrounds it)');
 assert.ok(manualSheet.includes('不會在下次匯入 Google Maps 清單時被自動刪除'), 'Manual restaurant sheet should explain import deletion protection');
 assert.ok(!html.includes('晚餐選擇</title>'));
 
