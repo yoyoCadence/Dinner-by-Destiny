@@ -90,6 +90,18 @@ function exportBackup(state, now) {
   }, null, 2);
 }
 
+// 一筆用餐紀錄要有 id、店名和 YYYY-MM-DD 日期才收；統計與日記頁都靠這幾欄。
+function normalizeBackupDiary(d) {
+  if (!d || typeof d !== 'object' || !d.id || typeof d.name !== 'string' || !d.name.trim()) return null;
+  if (typeof d.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d.date)) return null;
+  return {
+    ...d,
+    id: String(d.id),
+    cost: typeof d.cost === 'number' && Number.isFinite(d.cost) ? d.cost : null,
+    note: typeof d.note === 'string' ? d.note : '',
+  };
+}
+
 // 解析備份檔；任何不對的地方都丟出中文錯誤，且不會動到目前的資料。
 function parseBackup(text) {
   let file;
@@ -111,7 +123,7 @@ function parseBackup(text) {
   const merged = {
     ...base,
     ...s,
-    diary: s.diary.filter((d) => d && typeof d === 'object' && d.id && d.name),
+    diary: s.diary.map(normalizeBackupDiary).filter(Boolean),
     friends: Array.isArray(s.friends) ? s.friends : base.friends,
   };
   return migrate(JSON.parse(JSON.stringify(merged)));

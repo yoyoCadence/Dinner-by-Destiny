@@ -53,10 +53,19 @@ import { createStoreHarness } from './helpers/browser-env.mjs';
 {
   const env = createStoreHarness();
   const text = '\uFEFF' + JSON.stringify({ format: 'dinner-by-destiny-backup', version: 1, state: {
-    restaurants: [], diary: [{ id: 'd1', name: '晚餐' }, null, { id: 'd2' }], settings: { theme: 'minimal' },
+    restaurants: [],
+    diary: [
+      { id: 'd1', name: '晚餐', date: '2026-12-01', cost: '200', note: 5 },
+      null, { id: 'd2' }, { id: 'd3', name: '午餐' }, { id: 'd4', name: '宵夜', date: 'yesterday' },
+    ],
+    settings: { theme: 'minimal' },
   } });
   const next = env.window.parseBackup(text);
+  // Only rows with an id, a name and a YYYY-MM-DD date are kept, because Stats reads d.date directly.
   assert.equal(next.diary.length, 1);
+  assert.equal(next.diary[0].id, 'd1');
+  assert.equal(next.diary[0].cost, null);
+  assert.equal(next.diary[0].note, '');
   assert.equal(next.settings.theme, 'minimal');
   assert.equal(next.settings.diceStyle, 'dice');
   assert.ok(Array.isArray(next.friends) && next.friends.length > 0);
