@@ -7,7 +7,6 @@ Current constraint: implementation is approved. Keep changes scoped to getting t
 ## Next
 
 - [ ] Verify the PWA manually in a browser after starting the local server with `npm.cmd run start`
-- [ ] Add app-state export/import backup before backend sync
 - [ ] Add custom dinner lists so users can create a named list, choose imported restaurants into it, and run the existing dice/slot/card tools against that list
 - [ ] Add a minimal manual place entry flow for custom lists: require only a name, keep cuisine/price/rating optional, and default missing fields safely
 - [ ] Add Google Maps share-link paste support for manual place entry, extracting the best available name/link and storing the original URL when parsing is uncertain
@@ -35,6 +34,7 @@ Current constraint: implementation is approved. Keep changes scoped to getting t
 
 ## Done
 
+- [x] Add app-state export/import backup before backend sync: Settings → 備份 exports one JSON file (format `dinner-by-destiny-backup`, version 1) and restores it only after the file is validated and the user confirms; unknown formats, other versions and incomplete files change nothing. Covered by `tests/backup.test.mjs`.
 - [x] Fix sheet UX on mobile: stop horizontal swipe revealing the white backdrop, make sheet content scroll while the keyboard is open (and auto-scroll the focused field into view), let the top handle drag up to enlarge / down to dismiss, and make the bottom nav center tab label follow the selected interaction mode (骰子/拉霸/抽卡)
 - [x] Fix stale mobile app shells so real phones leave the old preview frame after deployment
 - [x] Add a Settings manual latest-version refresh action that clears only app shell caches while preserving imported local data

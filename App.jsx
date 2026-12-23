@@ -78,6 +78,7 @@ window.DinnerApp = function App() {
   const [refreshingApp, setRefreshingApp] = useState(false);
   const [toast, setToast] = useState(null);
   const screenRef = useRef(null);
+  const backupInputRef = useRef(null);
 
   const theme = store.state.settings.theme;
   const appVersionLabel = window.APP_VERSION || 'dev';
@@ -127,6 +128,32 @@ window.DinnerApp = function App() {
     setGuideStep(null);
     setTab('dice');
     showToast('已重設為第一次使用狀態');
+  };
+
+  // 備份：整包狀態存成 JSON 檔，換手機或清除瀏覽器資料前先匯出
+  const exportAppBackup = () => {
+    try {
+      const blob = new Blob([window.exportBackup(store.state)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'dinner-by-destiny-backup-' + window.todayStr() + '.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('已下載備份檔');
+    } catch (e) { showToast('這個瀏覽器無法下載備份檔'); }
+  };
+  const importAppBackup = async (file) => {
+    if (!file) return;
+    let next;
+    try { next = window.parseBackup(await file.text()); } catch (e) { showToast(e.message || '備份檔讀取失敗，沒有變更任何資料'); return; }
+    if (!window.confirm('用這份備份（' + next.restaurants.length + ' 家餐廳、' + next.diary.length + ' 筆用餐紀錄）取代這台裝置目前的資料？')) return;
+    store.restoreBackup(next);
+    setDetail(null); setLogOpen(false); setLogPreset(null); setGroupOpen(false);
+    setImportOpen(false); setManualOpen(false); setEditEntry(null);
+    showToast('已從備份還原');
   };
 
   const getDiceIcon = () => {
@@ -186,6 +213,27 @@ window.DinnerApp = function App() {
           ),
           React.createElement('span', { style: { color: 'var(--ink-faint)', fontSize: 18 } }, '›')
         )
+      ),
+      React.createElement('div', { style: { marginBottom: 24 } },
+        React.createElement('h3', { style: { margin: '0 0 12px', fontSize: 14, fontWeight: 800, color: 'var(--ink)' } }, '備份'),
+        React.createElement('button', { onClick: exportAppBackup, style: { width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: '14px', borderRadius: 12, border: '1.5px solid var(--line)', background: 'var(--surface)', color: 'var(--ink)', cursor: 'pointer', marginBottom: 8 } },
+          React.createElement('span', { style: { fontSize: 24 } }, '💾'),
+          React.createElement('div', { style: { flex: 1 } },
+            React.createElement('div', { style: { fontSize: 14, fontWeight: 700 } }, '匯出備份檔'),
+            React.createElement('div', { style: { fontSize: 11.5, color: 'var(--ink-soft)', marginTop: 2 } }, '餐廳、用餐紀錄與設定存成一個檔案；檔案含評論與座標，請自己保管')
+          ),
+          React.createElement('span', { style: { color: 'var(--ink-faint)', fontSize: 18 } }, '›')
+        ),
+        React.createElement('button', { onClick: () => backupInputRef.current && backupInputRef.current.click(), style: { width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: '14px', borderRadius: 12, border: '1.5px solid var(--line)', background: 'var(--surface)', color: 'var(--ink)', cursor: 'pointer' } },
+          React.createElement('span', { style: { fontSize: 24 } }, '📂'),
+          React.createElement('div', { style: { flex: 1 } },
+            React.createElement('div', { style: { fontSize: 14, fontWeight: 700 } }, '從備份檔還原'),
+            React.createElement('div', { style: { fontSize: 11.5, color: 'var(--ink-soft)', marginTop: 2 } }, '會先檢查檔案，確認後才取代目前資料')
+          ),
+          React.createElement('span', { style: { color: 'var(--ink-faint)', fontSize: 18 } }, '›')
+        ),
+        React.createElement('input', { ref: backupInputRef, type: 'file', accept: 'application/json,.json', 'aria-label': '選擇備份檔', style: { display: 'none' },
+          onChange: (e) => { const file = e.target.files && e.target.files[0]; e.target.value = ''; importAppBackup(file); } })
       ),
       React.createElement('div', { style: { marginBottom: 24 } },
         React.createElement('h3', { style: { margin: '0 0 12px', fontSize: 14, fontWeight: 800, color: 'var(--ink)' } }, '使用說明'),

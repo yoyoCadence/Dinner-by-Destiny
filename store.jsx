@@ -77,6 +77,46 @@ function migrate(s) {
   return s;
 }
 
+// 備份檔：整包 App 狀態存成一個 JSON，換手機或清除瀏覽器前可以先匯出、之後再匯入。
+const BACKUP_FORMAT = 'dinner-by-destiny-backup';
+const BACKUP_VERSION = 1;
+
+function exportBackup(state, now) {
+  return JSON.stringify({
+    format: BACKUP_FORMAT,
+    version: BACKUP_VERSION,
+    exportedAt: (now || new Date()).toISOString(),
+    state,
+  }, null, 2);
+}
+
+// 解析備份檔；任何不對的地方都丟出中文錯誤，且不會動到目前的資料。
+function parseBackup(text) {
+  let file;
+  try { file = JSON.parse(String(text || '').replace(/^\uFEFF/, '')); } catch (e) {
+    throw new Error('這不是今晚吃命的備份檔（無法讀取 JSON）。');
+  }
+  if (!file || typeof file !== 'object' || file.format !== BACKUP_FORMAT) {
+    throw new Error('這不是今晚吃命的備份檔。');
+  }
+  if (file.version !== BACKUP_VERSION) {
+    throw new Error('這份備份來自不同版本（' + file.version + '），請先更新 App 再匯入。');
+  }
+  const s = file.state;
+  if (!s || typeof s !== 'object' || !Array.isArray(s.restaurants) || !Array.isArray(s.diary)
+    || !s.settings || typeof s.settings !== 'object') {
+    throw new Error('備份檔內容不完整，沒有匯入任何資料。');
+  }
+  const base = defaultState();
+  const merged = {
+    ...base,
+    ...s,
+    diary: s.diary.filter((d) => d && typeof d === 'object' && d.id && d.name),
+    friends: Array.isArray(s.friends) ? s.friends : base.friends,
+  };
+  return migrate(JSON.parse(JSON.stringify(merged)));
+}
+
 function defaultState() {
   // 把種子資料攤平成可變狀態
   const restaurants = window.SEED_RESTAURANTS.map((r) => ({ ...r, excludedUntil: null }));
@@ -203,6 +243,9 @@ function useStore() {
 
   const resetAll = useCallback(() => setState(defaultState()), []);
 
+  // 用已驗證過的備份取代目前狀態（先用 window.parseBackup 解析）
+  const restoreBackup = useCallback((next) => setState(next), []);
+
   const addManualRestaurant = useCallback((entry) => {
     const now = Date.now();
     const normalized = normalizeUserRestaurant({
@@ -263,11 +306,13 @@ function useStore() {
 
   return {
     state, setState,
-    setSetting, logMeal, deleteDiary, updateDiary, setCuisine, snooze, unsnooze, setRating, resetAll, addManualRestaurant, applyImport, completeOnboarding,
+    setSetting, logMeal, deleteDiary, updateDiary, setCuisine, snooze, unsnooze, setRating, resetAll, restoreBackup, addManualRestaurant, applyImport, completeOnboarding,
   };
 }
 
 window.useStore = useStore;
+window.exportBackup = exportBackup;
+window.parseBackup = parseBackup;
 window.isSnoozed = function (r) {
   return r.excludedUntil && window.daysAgo(r.excludedUntil) < 0;
 };
