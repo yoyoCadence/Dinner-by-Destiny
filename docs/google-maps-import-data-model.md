@@ -199,6 +199,6 @@ import_batches (
 ## Next Implementation Tasks
 
 - Add import parser unit tests using sanitized fixtures.
-- Add app-state export/import backup before backend sync.
+- ~~Add app-state export/import backup before backend sync.~~ Done: Settings → 備份 (`exportBackup` / `parseBackup` in `store.jsx`).
 - Add stable source ids when Google export contains enough place metadata.
 - Decide whether raw import rows should be discarded or retained after review.
