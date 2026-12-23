@@ -19,6 +19,12 @@ assert.equal(parse('https://maps.google.com/?q=%E7%81%AB%E9%8D%8B+%E5%B1%80').na
 assert.deepEqual(parse('https://www.google.com/maps/search/?api=1&query=25.03,121.52'),
   { name: '', url: 'https://www.google.com/maps/search/?api=1&query=25.03,121.52', lat: 25.03, lng: 121.52 });
 
+// Escaped punctuation inside a name stays part of the name.
+assert.equal(parse('https://www.google.com/maps/search/?api=1&query=Fish%20%26%20Chips').name, 'Fish & Chips');
+assert.equal(parse('https://www.google.com/maps/search/?api=1&query=C%2B%2B+Cafe').name, 'C++ Cafe');
+assert.equal(parse('https://www.google.com/maps/place/A%26W+Restaurant/@25.1,121.5,17z').name, 'A&W Restaurant');
+assert.equal(parse('https://www.google.com/maps/search/?api=1&query=25.03%2C121.52').lat, 25.03);
+
 // Trailing punctuation from a chat message is not part of the link; out-of-range pins are ignored.
 assert.equal(parse('來吃這家 https://maps.app.goo.gl/xyz。').url, 'https://maps.app.goo.gl/xyz');
 assert.equal(parse('https://www.google.com/maps/@95.1,200.2,15z').lat, null);

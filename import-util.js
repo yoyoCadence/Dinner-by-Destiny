@@ -186,6 +186,10 @@
   function validCoord(lat, lng) {
     return Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && !(lat === 0 && lng === 0);
   }
+  function decodePart(part) {
+    var spaced = String(part).replace(/\+/g, ' ');
+    try { return decodeURIComponent(spaced); } catch (e) { return spaced; }
+  }
   function parseMapsShare(text) {
     var out = { name: '', url: '', lat: null, lng: null };
     var raw = String(text || '').trim();
@@ -195,17 +199,18 @@
     out.url = m[0].replace(/[)\]。，,、！!]+$/, '');
     var before = raw.slice(0, m.index).split(/\r?\n/).map(function (line) { return line.trim(); }).filter(Boolean);
     if (before.length) out.name = String(before[0].replace(/\s*[-–|｜·]\s*Google\s*(地圖|Maps)\s*$/i, '').replace(/[：:]$/, ''));
-    var decoded = out.url;
-    try { decoded = decodeURIComponent(out.url); } catch (e) {}
-    var place = decoded.match(/\/place\/([^/@?#]+)/);
-    if (!out.name && place && place[1]) out.name = String(place[1].replace(/\+/g, ' ').trim());
-    var at = decoded.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
-    var ll = decoded.match(/[?&](?:ll|query|q|center)=(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/);
+    // Decode each part on its own: decoding the whole link first would turn an escaped & or + inside a name into a delimiter.
+    var url = out.url;
+    var place = url.match(/\/place\/([^/@?#]+)/);
+    if (!out.name && place && place[1]) out.name = decodePart(place[1]).trim();
+    var at = url.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
+    var ll = url.match(/[?&](?:ll|query|q|center)=(-?\d+(?:\.\d+)?)(?:,|%2C)\s*(-?\d+(?:\.\d+)?)/i);
     var pair = ll || at;
     if (pair && validCoord(Number(pair[1]), Number(pair[2]))) { out.lat = Number(pair[1]); out.lng = Number(pair[2]); }
     if (!out.name) {
-      var q = decoded.match(/[?&](?:q|query)=([^&#]+)/);
-      if (q && !/^-?\d+(\.\d+)?,\s*-?\d+(\.\d+)?$/.test(q[1])) out.name = String(q[1].replace(/\+/g, ' ').trim());
+      var q = url.match(/[?&](?:q|query)=([^&#]+)/);
+      var text = q ? decodePart(q[1]).trim() : '';
+      if (text && !/^-?\d+(\.\d+)?,\s*-?\d+(\.\d+)?$/.test(text)) out.name = text;
     }
     return out;
   }
